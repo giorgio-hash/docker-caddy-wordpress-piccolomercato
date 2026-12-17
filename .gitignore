@@ -1,0 +1,11 @@
+/.env
+/.env.*
+!/.env.example
+/backups/
+*.sql
+*.sql.gz
+*.tar.gz
+*.crt
+*.key
+node_modules/
+vendor/

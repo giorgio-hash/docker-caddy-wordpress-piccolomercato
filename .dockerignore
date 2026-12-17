@@ -1,0 +1,6 @@
+**
+!Dockerfile
+!theme/
+!theme/**
+theme/**/vendor/
+theme/**/node_modules/

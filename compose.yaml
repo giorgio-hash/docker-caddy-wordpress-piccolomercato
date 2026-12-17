@@ -1,0 +1,73 @@
+name: piccolomercato
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: piccolomercato
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Imposta DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Imposta DB_ROOT_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./scripts/restore-db.sh:/usr/local/bin/piccolomercato-restore-db:ro
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD", "mysqladmin", "--protocol=tcp", "--host=127.0.0.1", "ping", "--silent"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  wordpress:
+    build: .
+    image: piccolomercato-wordpress:1.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: piccolomercato
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:?Imposta DB_PASSWORD in .env}
+      WORDPRESS_TABLE_PREFIX: wp_
+      WORDPRESS_PUBLIC_URL: ${SITE_URL:-https://piccolomercato.test:8443}
+      WORDPRESS_RUNTIME_TYPE: ${WP_ENVIRONMENT_TYPE:-local}
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_HOME', getenv('WORDPRESS_PUBLIC_URL'));
+        define('WP_SITEURL', getenv('WORDPRESS_PUBLIC_URL'));
+        define('WP_ENVIRONMENT_TYPE', getenv('WORDPRESS_RUNTIME_TYPE'));
+    volumes:
+      - uploads:/usr/src/wordpress/wp-content/uploads
+    networks:
+      - web
+      - database
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - wordpress
+    environment:
+      SITE_HOST: ${SITE_HOST:-piccolomercato.test}
+    ports:
+      - "192.168.159.1:${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - web
+
+volumes:
+  db-data:
+  uploads:
+  caddy-data:
+  caddy-config:
+
+networks:
+  web:
+  database:
+    internal: true

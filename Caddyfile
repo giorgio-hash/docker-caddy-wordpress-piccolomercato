@@ -1,0 +1,10 @@
+{
+    admin off
+    auto_https disable_redirects
+    skip_install_trust
+}
+
+https://{$SITE_HOST:piccolomercato.org} {
+    tls internal
+    reverse_proxy wordpress:80
+}

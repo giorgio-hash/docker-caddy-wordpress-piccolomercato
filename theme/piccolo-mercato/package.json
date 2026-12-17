@@ -1,0 +1,12 @@
+{
+  "name": "piccolo-mercato",
+  "private": true,
+  "scripts": {
+    "build": "tailwindcss -i ./assets/input.css -o ./assets/theme.css --minify",
+    "watch": "tailwindcss -i ./assets/input.css -o ./assets/theme.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.0",
+    "tailwindcss": "4.3.0"
+  }
+}
